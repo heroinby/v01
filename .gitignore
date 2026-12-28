@@ -1,0 +1,21 @@
+# Игнорируется всё, кроме файлов комплекта: рядом могут оказаться
+# secrets.yaml, talosconfig, kubeconfig, export_file, *.env и конфиги нод.
+/*
+!/.gitignore
+!/README.md
+!/cis-2.0.md
+!/kubelet-certs.md
+!/LICENSE-kubelet-serving-cert-approver
+!/export_file.example
+!/gen-nodes.sh
+!/patch.yml
+!/patch-controlplane.yml
+!/patch-cis.yml
+!/patch-cis-controlplane.yml
+!/patch-kubelet-certs.yml
+!/patch-kubelet-certs-controlplane.yml
+!/net-static.yml
+!/net-bond.yml
+!/install-san.yml
+!/cilium-values.yaml
+!/kubelet-serving-cert-approver.yaml

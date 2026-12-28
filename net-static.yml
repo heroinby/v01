@@ -1,0 +1,17 @@
+# Одна сетевая карта, адрес задан вручную. Накладывается после patch.yml.
+# ip_host, ip_mask_net (длина префикса, например 24), ip_gateway,
+# ip_dns1 и ip_dns2 нужно подставить ДО talosctl machineconfig patch: Talos сразу разбирает адреса.
+---
+apiVersion: v1alpha1
+kind: LinkConfig
+name: net0
+addresses:
+  - address: ip_host/ip_mask_net
+routes:
+  - gateway: ip_gateway
+---
+apiVersion: v1alpha1
+kind: ResolverConfig
+nameservers:
+  - address: ip_dns1
+  - address: ip_dns2

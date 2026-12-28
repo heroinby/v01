@@ -1,0 +1,48 @@
+# Физический сервер с bond, по рабочему примеру с Talos 1.12. Накладывается после patch.yml вместо net-static.yml.
+# ip_host, ip_mask_net (длина префикса, например 24), ip_gateway,
+# ip_dns1 и ip_dns2 нужно подставить ДО talosctl machineconfig patch: Talos сразу разбирает адреса.
+---
+# Алиас net0 рассчитан на одну карту, здесь он не нужен.
+apiVersion: v1alpha1
+kind: LinkAliasConfig
+name: net0
+$patch: delete
+---
+apiVersion: v1alpha1
+kind: BondConfig
+name: bond0
+# Имена карт сервера: talosctl get links --insecure -n <ip>
+links:
+  - eno1
+  - eno2
+# active-backup не требует настройки коммутатора. Для LACP:
+# bondMode: 802.3ad, плюс lacpRate: fast и xmitHashPolicy: layer3+4.
+bondMode: active-backup
+miimon: 100
+addresses:
+  - address: ip_host/ip_mask_net
+routes:
+  - gateway: ip_gateway
+    metric: 1024
+    mtu: 1500
+# Если адрес на bond выдаёт DHCP, убрать addresses и routes выше
+# и добавить документ DHCPv4Config с name: bond0.
+---
+# VIP переезжает с net0 на bond0.
+apiVersion: v1alpha1
+kind: Layer2VIPConfig
+name: vip_kube_api
+link: bond0
+---
+apiVersion: v1alpha1
+kind: ResolverConfig
+nameservers:
+  - address: ip_dns1
+  - address: ip_dns2
+---
+# Реестр доступен по имени ещё до DNS (extraHostEntries в 1.12).
+apiVersion: v1alpha1
+kind: StaticHostConfig
+name: ip_registry
+hostnames:
+  - docker.artifacts.example.com

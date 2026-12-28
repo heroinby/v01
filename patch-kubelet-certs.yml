@@ -1,0 +1,9 @@
+# Сертификаты kubelet, шаг 1: для всех нод.
+# Включается через kubelet_certs=rotate (или verify) в export_file.
+# Сначала поставить kubelet-serving-cert-approver.yaml, порядок в kubelet-certs.md.
+---
+apiVersion: v1alpha1
+kind: KubeletConfig
+config:
+  # 4.2.9, 4.2.11: kubelet получает серверный сертификат от CA кластера и сам его обновляет
+  serverTLSBootstrap: true

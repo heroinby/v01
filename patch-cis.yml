@@ -1,0 +1,8 @@
+# CIS Kubernetes Benchmark 2.0, часть для всех нод.
+# Включено по умолчанию, выключается строкой cis=no в export_file.
+---
+apiVersion: v1alpha1
+kind: KubeletConfig
+config:
+  # 4.2.13: лимит процессов на под
+  podPidsLimit: 4096

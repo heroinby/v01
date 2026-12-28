@@ -1,0 +1,84 @@
+# Только для control plane: на worker эти документы Talos отвергает.
+# Накладывается после patch.yml. Оба раздела configuration заменяют
+# значения по умолчанию целиком.
+---
+apiVersion: v1alpha1
+kind: KubeAuditPolicyConfig
+configuration:
+  apiVersion: audit.k8s.io/v1
+  kind: Policy
+  omitStages:
+    - RequestReceived
+  rules:
+    - level: None
+      namespaces:
+        - kube-system
+      resources:
+        - group: ""
+          resources:
+            - endpoints
+      users:
+        - system:kube-controller-manager
+        - system:kube-scheduler
+        - system:serviceaccount:kube-system:endpoint-controller
+      verbs:
+        - get
+        - update
+    - level: None
+      nonResourceURLs:
+        - /healthz*
+        - /version
+        - /swagger*
+        - /livez*
+        - /readyz*
+    - level: Metadata
+      resources:
+        - group: ""
+          resources:
+            - secrets
+            - configmaps
+            # иначе в журнал попадают сами токены
+            - serviceaccounts/token
+        - group: authentication.k8s.io
+          resources:
+            - tokenreviews
+    - level: RequestResponse
+      verbs:
+        - create
+        - patch
+        - update
+        - delete
+        - deletecollection
+    - level: Request
+      verbs:
+        - get
+        - watch
+        - list
+    - level: RequestResponse
+---
+apiVersion: v1alpha1
+kind: KubeAuthenticationConfig
+configuration:
+  anonymous:
+    conditions:
+      - path: /livez
+      - path: /readyz
+      - path: /healthz
+    enabled: true
+  jwt:
+    - claimMappings:
+        groups:
+          claim: groups
+          prefix: 'oidc:'
+        username:
+          claim: preferred_username
+          prefix: 'oidc:'
+      issuer:
+        audiences:
+          - kubernetes
+        # TODO: вставить настоящий сертификат CA, сохранив отступ
+        certificateAuthority: |
+          -----BEGIN CERTIFICATE-----
+          MIIK...REDACTED...
+          -----END CERTIFICATE-----
+        url: https://keycloak.ingress.example.com/realms/example

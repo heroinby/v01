@@ -1,0 +1,18 @@
+# Установка на диск с СХД и образ с extension. Накладывается после patch.yml.
+# Нужен только узлам, где диск не /dev/sda.
+# disk_id и install_image подставляются до talosctl machineconfig patch.
+---
+apiVersion: v1alpha1
+kind: UnattendedInstallConfig
+installer:
+  image: install_image
+provisioning:
+  diskSelector:
+    match: '"/dev/disk/by-id/disk_id" in disk.symlinks'
+  wipe: false
+---
+# Замена talos.logging.kernel из extraKernelArgs. Адрес тот же, что в machine.logging.
+apiVersion: v1alpha1
+kind: KmsgLogConfig
+name: syslog
+url: udp://198.51.100.20:514

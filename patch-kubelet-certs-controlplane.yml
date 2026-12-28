@@ -1,0 +1,9 @@
+# Сертификаты kubelet, шаг 2: только для control plane.
+# Включается через kubelet_certs=verify в export_file, когда все CSR в состоянии
+# Approved,Issued. Раньше нельзя: перестанут работать kubectl logs и exec.
+---
+apiVersion: v1alpha1
+kind: KubeAPIServerConfig
+extraArgs:
+  # 1.2.5: API-сервер проверяет сертификат kubelet. Файл Talos кладёт в под сам.
+  kubelet-certificate-authority: /system/secrets/kubernetes/kube-apiserver/ca.crt

@@ -1,0 +1,142 @@
+# Патч для Talos >= 1.14, общий для control plane и worker (шаги 7, 8 и 9.b инструкции).
+# Подставляются в gen-nodes.sh: dns_host, vip_kube_api, ip_host, pause_version.
+# Сам по себе рассчитан на одну сетевую карту и DHCP.
+# Поверх накладываются (это делает gen-nodes.sh):
+#   patch-controlplane.yml  audit policy и OIDC, только control plane
+#   net-static.yml или net-bond.yml  ручной адрес или bond
+#   install-san.yml  диск с СХД и образ с extension
+# CNI: Cilium без kube-proxy.
+---
+apiVersion: v1alpha1
+kind: TrustedRootsConfig
+name: scan
+# TODO: вставить настоящий корневой сертификат, сохранив отступ
+certificates: |
+    -----BEGIN CERTIFICATE-----
+    MIID...REDACTED...
+    -----END CERTIFICATE-----
+---
+machine:
+  files:
+    - content: |
+        [plugins]
+          [plugins."io.containerd.cri.v1.images".pinned_images]
+            sandbox = "docker.artifacts.example.com/kubernetes/pause:pause_version"
+      path: /etc/cri/conf.d/20-customization.part
+      op: create
+
+  certSANs:
+    - dns_host
+    - vip_kube_api
+    - ip_host
+
+  features:
+    rbac: true
+
+  time:
+    disabled: false
+    servers:
+      - 198.51.100.10
+
+  sysctls:
+    vm.max_map_count: "262144"
+    kernel.domainname: example.com
+    # Для подов форвардинг обязателен, Cilium включает его и сам.
+    net.ipv4.ip_forward: "1"
+    net.ipv4.conf.all.accept_source_route: "0"
+    net.ipv4.conf.default.accept_source_route: "0"
+    net.ipv4.conf.all.send_redirects: "0"
+    net.ipv4.conf.default.send_redirects: "0"
+    net.ipv4.conf.all.accept_redirects: "0"
+    net.ipv4.conf.default.accept_redirects: "0"
+    net.ipv4.conf.all.secure_redirects: "0"
+    net.ipv4.conf.default.secure_redirects: "0"
+    net.ipv4.conf.all.log_martians: "1"
+    net.ipv4.conf.default.log_martians: "1"
+    net.ipv4.icmp_echo_ignore_broadcasts: "1"
+    net.ipv4.icmp_ignore_bogus_error_responses: "1"
+    net.ipv4.tcp_syncookies: "1"
+    # Cilium выставляет all.rp_filter в 0, строгий режим ломает его маршрутизацию.
+    net.ipv4.conf.all.rp_filter: "0"
+    net.ipv4.conf.default.rp_filter: "1"
+    net.ipv6.conf.all.accept_redirects: "0"
+    net.ipv6.conf.default.accept_redirects: "0"
+    net.ipv6.conf.all.accept_source_route: "0"
+    net.ipv6.conf.default.accept_source_route: "0"
+
+  logging:
+    destinations:
+      - endpoint: udp://198.51.100.20:514
+        format: json_lines
+---
+apiVersion: v1alpha1
+kind: HostnameConfig
+hostname: dns_host
+---
+apiVersion: v1alpha1
+kind: LinkAliasConfig
+name: net0
+selector:
+  match: link.bus_path != ""
+---
+apiVersion: v1alpha1
+kind: Layer2VIPConfig
+name: vip_kube_api
+link: net0
+---
+apiVersion: v1alpha1
+kind: RegistryMirrorConfig
+name: docker.io
+endpoints:
+  - url: https://docker.artifacts.example.com/v2
+    overridePath: true
+---
+apiVersion: v1alpha1
+kind: RegistryMirrorConfig
+name: registry.k8s.io
+endpoints:
+  - url: https://docker.artifacts.example.com/v2/kubernetes/
+    overridePath: true
+---
+apiVersion: v1alpha1
+kind: RegistryMirrorConfig
+name: ghcr.io
+endpoints:
+  - url: https://docker.artifacts.example.com/v2
+    overridePath: true
+---
+apiVersion: v1alpha1
+kind: RegistryMirrorConfig
+name: quay.io
+endpoints:
+  - url: https://docker.artifacts.example.com/v2
+    overridePath: true
+---
+apiVersion: v1alpha1
+kind: RegistryMirrorConfig
+name: gcr.io
+endpoints:
+  - url: https://docker.artifacts.example.com/v2
+    overridePath: true
+---
+apiVersion: v1alpha1
+kind: RegistryMirrorConfig
+name: factory.talos.dev
+endpoints:
+  - url: https://docker.artifacts.example.com/v2
+    overridePath: true
+---
+apiVersion: v1alpha1
+kind: KubeFlannelCNIConfig
+$patch: delete
+---
+apiVersion: v1alpha1
+# Именно удаление, а не enabled: false: на worker документ KubeProxyConfig запрещён.
+kind: KubeProxyConfig
+$patch: delete
+---
+apiVersion: v1alpha1
+kind: ResolverConfig
+hostDNS:
+  enabled: true
+  forwardKubeDNSToHost: true

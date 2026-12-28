@@ -1,0 +1,31 @@
+# Переменные кластера
+ip_mask_net=24
+ip_gateway=192.0.2.1
+version_k8s=1.37.1
+vip_kube_api=192.0.2.57
+cluster_name=k8s
+first_master=k8s-m1
+masters_hosts='k8s-m2 k8s-m3'
+worker_hosts='k8s-w1 k8s-w2 k8s-w3'
+
+# Переменные для gen-nodes.sh
+domain=example.com
+ip_dns1=198.51.100.53
+ip_dns2=198.51.100.54
+ip_registry=198.51.100.30
+# net: пусто (DHCP), net-static или net-bond
+net=
+# disk_id: пусто (/dev/sda) или имя из /dev/disk/by-id
+disk_id=
+# образ нужен вместе с disk_id, тег равен версии Talos
+install_image=
+# cis: yes (правки CIS включены) или no
+cis=yes
+# kubelet_certs: пусто, rotate или verify. Не включать до шага 9 в README.md
+kubelet_certs=
+
+# Отличия отдельной ноды пишутся в файл <имя ноды>.env, например k8s-w3.env:
+#   net=net-bond
+#   disk_id=wwn-0x60000000000000000000000000000001
+#   install_image=docker.artifacts.example.com/metal-installer/SCHEMATIC_ID:v1.14.9
+#   ip_host=192.0.2.21   # если не задан, берётся из DNS
