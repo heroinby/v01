@@ -73,8 +73,12 @@ install_image=docker.artifacts.example.com/metal-installer/SCHEMATIC_ID:v1.14.9
 ```bash
 source ./export_file
 talosctl gen secrets -o secrets.yaml
-talosctl gen config --with-secrets secrets.yaml --kubernetes-version $version_k8s $cluster_name.$domain https://$vip_kube_api:6443
+talosctl gen config --with-secrets secrets.yaml --kubernetes-version $version_k8s --dns-domain $cluster_name.$domain $cluster_name.$domain https://$vip_kube_api:6443
 ```
+
+`--dns-domain` задаёт домен кластера вместо `cluster.local`, здесь он совпадает с именем кластера, например `k8s.example.com`. Менять его на работающем кластере нельзя без пересоздания: на него завязаны адреса сервисов.
+
+Всю зону с этим именем внутри кластера обслуживает CoreDNS. Если в корпоративном DNS в ней есть свои записи, например `ingress.k8s.example.com`, поды их не увидят.
 
 `secrets.yaml` создаётся один раз. Если создать его заново, конфиги не подойдут к работающему кластеру.
 
@@ -110,8 +114,9 @@ export KUBECONFIG=$PWD/kubeconfig
 Делать сразу после bootstrap: без сети ноды не станут Ready.
 
 ```bash
+source ./export_file
 helm repo add cilium https://helm.cilium.io/
-helm install cilium cilium/cilium --version 1.20.6 --namespace kube-system -f ../v01/cilium-values.yaml
+helm install cilium cilium/cilium --version 1.20.6 --namespace kube-system --set hubble.peerService.clusterDomain=$cluster_name.$domain -f ../v01/cilium-values.yaml
 ```
 
 ## 7. Добавить остальные ноды

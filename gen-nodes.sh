@@ -64,5 +64,9 @@ gen_node() ( # подоболочка: переменные одной ноды 
 )
 
 . "$export_file"
+for f in controlplane.yaml worker.yaml; do
+  grep -qE "^ *dnsDomain: $cluster_name\.$domain( |\$)" "$f" ||
+    echo "Внимание: в $f домен кластера не $cluster_name.$domain, проверь --dns-domain в talosctl gen config" >&2
+done
 for h in $first_master $masters_hosts; do gen_node controlplane "$h"; done
 for h in $worker_hosts; do gen_node worker "$h"; done
